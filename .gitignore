@@ -1,0 +1,79 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv
+.conda/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.code-workspace
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+*.cover
+.hypothesis/
+
+# Docs
+COMO_SUBIR_GITHUB.md
+GITHUB_QUICKSTART.md
+INSTALLATION_TEST.md
+LEIA_ME_PRIMEIRO.md
+PROJECT_SUMMARY.md
+COMO_FAZER_PUSH.md
+SOLUCAO_TERMINAL_TRAVADO.md
+ERRO_CORRIGIDO.md
+
+
+# Output directories
+conversions/
+output/
+temp/
+tmp/
+
+# Logs
+*.log
+
+# Distribution
+*.tar.gz
+*.zip
+
+# Cursor
+.cursor/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride

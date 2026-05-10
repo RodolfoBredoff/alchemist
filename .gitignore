@@ -46,19 +46,8 @@ htmlcov/
 *.cover
 .hypothesis/
 
-# Docs
-COMO_SUBIR_GITHUB.md
-GITHUB_QUICKSTART.md
-INSTALLATION_TEST.md
-LEIA_ME_PRIMEIRO.md
-PROJECT_SUMMARY.md
-COMO_FAZER_PUSH.md
-SOLUCAO_TERMINAL_TRAVADO.md
-ERRO_CORRIGIDO.md
-GUIA_NAVEGACAO.md
-MELHORIAS_NAVEGACAO.md
-MIGRAR_REPOSITORIO.md
-RESUMO_MELHORIAS.md
+# Documentação local (não versionada)
+doc/
 # Output directories
 conversions/
 output/

@@ -15,6 +15,7 @@ Uma ferramenta poderosa e interativa de linha de comando para converter arquivos
 ## 📋 Índice
 
 - [Instalação](#instalação)
+- [Atualização](#atualização)
 - [Requisitos](#requisitos)
 - [Uso](#uso)
 - [Formatos Suportados](#formatos-suportados)
@@ -26,25 +27,37 @@ Uma ferramenta poderosa e interativa de linha de comando para converter arquivos
 
 ## 🔧 Instalação
 
-### Método 1: Usando pip (Recomendado)
+### Método 1: Instalação para Usuários (Recomendado)
 
 ```bash
 # Clone o repositório
-git clone https://github.com/seuusuario/alchemist.git
+git clone https://github.com/RodolfoBredoff/alchemist.git
 cd alchemist
 
 # Instale com pip
-pip install -e .
-
-# Ou instale do PyPI (quando publicado)
-pip install alchemist-converter
+pip3 install .
 ```
 
-### Método 2: Usando o Script de Instalação
+### Método 2: Instalação para Desenvolvimento
+
+**Use este modo se você vai modificar o código:**
 
 ```bash
 # Clone o repositório
-git clone https://github.com/seuusuario/alchemist.git
+git clone https://github.com/RodolfoBredoff/alchemist.git
+cd alchemist
+
+# Instale em modo editável (-e)
+pip3 install -e .
+```
+
+✨ **Vantagem:** Com o modo `-e`, as mudanças no código são aplicadas automaticamente, sem precisar reinstalar!
+
+### Método 3: Usando o Script de Instalação
+
+```bash
+# Clone o repositório
+git clone https://github.com/RodolfoBredoff/alchemist.git
 cd alchemist
 
 # Execute o instalador
@@ -52,11 +65,41 @@ chmod +x install.sh
 ./install.sh
 ```
 
-### Método 3: Instalação Direta do GitHub
+### Método 4: Instalação Direta do GitHub
 
 ```bash
-curl -sSL https://raw.githubusercontent.com/seuusuario/alchemist/main/install.sh | bash
+curl -sSL https://raw.githubusercontent.com/RodolfoBredoff/alchemist/main/install.sh | bash
 ```
+
+## 🔄 Atualização
+
+### Se instalou com pip normal:
+
+```bash
+cd alchemist
+git pull origin main
+pip3 install --upgrade --force-reinstall .
+```
+
+### Se instalou em modo desenvolvimento (-e):
+
+```bash
+cd alchemist
+git pull origin main
+# Pronto! As mudanças já estão ativas
+```
+
+### Usando o script de atualização:
+
+```bash
+# No diretório do projeto
+./update.sh
+
+# Ou de qualquer lugar
+bash <(curl -sSL https://raw.githubusercontent.com/RodolfoBredoff/alchemist/main/update.sh)
+```
+
+📚 **Documentação extra:** Guias detalhados (instalação, atualização, GitHub etc.) ficam na pasta **`doc/`** apenas no seu computador — essa pasta **não é enviada ao GitHub** (veja [.gitignore](.gitignore)). Após trabalhar localmente neste repositório, use os `.md` em `doc/` como referência.
 
 ## 📦 Requisitos
 
@@ -313,8 +356,13 @@ alchemist/
 ├── setup.py
 ├── pyproject.toml
 ├── requirements.txt
+├── install.sh
+├── update.sh
+├── CONTRIBUTING.md
 └── README.md
 ```
+
+*(Opcional, só na sua máquina: pasta `doc/` com guias extras — não é enviada ao GitHub; veja [.gitignore](.gitignore).)*
 
 ### Executando do Código-Fonte
 

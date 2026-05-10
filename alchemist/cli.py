@@ -3,6 +3,7 @@ Interactive CLI interface for Alchemist file converter.
 """
 
 import sys
+import os
 from pathlib import Path
 from typing import List, Optional
 
@@ -76,27 +77,177 @@ def check_dependencies():
         console.print("[dim]Some conversions may not be available.[/dim]\n")
 
 
-def get_file_path() -> Optional[Path]:
-    """Prompt user for file path and validate it."""
+def list_files_in_directory(directory: Path, show_hidden: bool = False) -> List[Path]:
+    """List all files in a directory."""
+    try:
+        files = []
+        for item in directory.iterdir():
+            if item.is_file():
+                if show_hidden or not item.name.startswith('.'):
+                    files.append(item)
+        return sorted(files, key=lambda x: x.name.lower())
+    except PermissionError:
+        return []
+
+
+def list_directories_in_directory(directory: Path, show_hidden: bool = False) -> List[Path]:
+    """List all subdirectories in a directory."""
+    try:
+        dirs = []
+        for item in directory.iterdir():
+            if item.is_dir():
+                if show_hidden or not item.name.startswith('.'):
+                    dirs.append(item)
+        return sorted(dirs, key=lambda x: x.name.lower())
+    except PermissionError:
+        return []
+
+
+def show_path_examples():
+    """Display examples of correct path formats."""
+    console.print("\n[cyan]Exemplos de formatos de caminho:[/cyan]")
+    console.print("  [dim]• Caminho relativo:[/dim]      [green]documento.pdf[/green]")
+    console.print("  [dim]• Subpasta:[/dim]             [green]downloads/arquivo.epub[/green]")
+    console.print("  [dim]• Caminho absoluto (Mac):[/dim] [green]/Users/seu_usuario/Documents/livro.pdf[/green]")
+    console.print("  [dim]• Home directory:[/dim]       [green]~/Documents/arquivo.txt[/green]")
+    console.print()
+
+
+def browse_for_file(start_directory: Optional[Path] = None) -> Optional[Path]:
+    """Interactive file browser."""
+    current_dir = start_directory or Path.cwd()
+    
     while True:
-        file_path_str = questionary.path(
-            "Digite o caminho do arquivo que deseja converter:"
-        ).ask()
+        console.print(f"\n[cyan]📁 Pasta atual:[/cyan] [bold]{current_dir}[/bold]")
         
-        if file_path_str is None:
+        files = list_files_in_directory(current_dir)
+        dirs = list_directories_in_directory(current_dir)
+        
+        if not files and not dirs:
+            console.print("[yellow]Esta pasta está vazia ou você não tem permissão para acessá-la.[/yellow]")
+            if current_dir.parent != current_dir:
+                go_back = questionary.confirm(
+                    "Voltar para a pasta anterior?", 
+                    default=True
+                ).ask()
+                if go_back:
+                    current_dir = current_dir.parent
+                    continue
             return None
         
-        file_path = Path(file_path_str).expanduser().resolve()
+        choices = []
+        
+        if current_dir.parent != current_dir:
+            choices.append("📁 .. (Voltar)")
+        
+        for directory in dirs[:20]:
+            choices.append(f"📁 {directory.name}/")
+        
+        if len(dirs) > 20:
+            choices.append(f"[dim]... e mais {len(dirs) - 20} pastas[/dim]")
+        
+        for file in files[:30]:
+            size = format_file_size(file.stat().st_size)
+            choices.append(f"📄 {file.name} ({size})")
+        
+        if len(files) > 30:
+            choices.append(f"[dim]... e mais {len(files) - 30} arquivos[/dim]")
+        
+        choices.extend([
+            "---",
+            "✏️  Digitar caminho manualmente",
+            "❌ Cancelar"
+        ])
+        
+        choice = questionary.select(
+            "Selecione um arquivo ou navegue para outra pasta:",
+            choices=choices
+        ).ask()
+        
+        if choice is None or choice == "❌ Cancelar":
+            return None
+        
+        if choice == "✏️  Digitar caminho manualmente":
+            return get_manual_file_path(current_dir)
+        
+        if choice == "📁 .. (Voltar)":
+            current_dir = current_dir.parent
+            continue
+        
+        if choice.startswith("📁 "):
+            dir_name = choice.replace("📁 ", "").rstrip("/")
+            if dir_name == ".. (Voltar)":
+                current_dir = current_dir.parent
+            else:
+                new_dir = current_dir / dir_name
+                if new_dir.exists() and new_dir.is_dir():
+                    current_dir = new_dir
+            continue
+        
+        if choice.startswith("📄 "):
+            file_name = choice.replace("📄 ", "").split(" (")[0]
+            file_path = current_dir / file_name
+            if file_path.exists() and file_path.is_file():
+                try:
+                    validate_file(file_path)
+                    return file_path
+                except ValueError as e:
+                    console.print(f"[red]Erro:[/red] {e}")
+                    retry = questionary.confirm("Escolher outro arquivo?", default=True).ask()
+                    if not retry:
+                        return None
+                    continue
+
+
+def get_manual_file_path(current_dir: Path) -> Optional[Path]:
+    """Get file path from manual user input with validation."""
+    console.print(f"\n[cyan]Pasta atual:[/cyan] {current_dir}")
+    show_path_examples()
+    
+    while True:
+        file_path_str = questionary.text(
+            "Digite o caminho do arquivo:",
+            default=""
+        ).ask()
+        
+        if file_path_str is None or not file_path_str.strip():
+            return None
+        
+        file_path_str = file_path_str.strip()
+        
+        try:
+            if file_path_str.startswith('~'):
+                file_path = Path(file_path_str).expanduser().resolve()
+            elif file_path_str.startswith('/'):
+                file_path = Path(file_path_str).resolve()
+            else:
+                file_path = (current_dir / file_path_str).resolve()
+        except Exception as e:
+            console.print(f"[red]Erro:[/red] Caminho inválido: {e}")
+            show_path_examples()
+            
+            retry = questionary.confirm("Tentar novamente?", default=True).ask()
+            if not retry:
+                return None
+            continue
         
         if not file_path.exists():
-            console.print(f"[red]Erro:[/red] Arquivo não encontrado: {file_path}")
+            console.print(f"[red]Erro:[/red] Arquivo não encontrado: [yellow]{file_path}[/yellow]")
+            console.print("\n[dim]Verifique se:[/dim]")
+            console.print("  [dim]• O nome do arquivo está correto[/dim]")
+            console.print("  [dim]• O caminho está correto[/dim]")
+            console.print("  [dim]• O arquivo realmente existe neste local[/dim]")
+            show_path_examples()
+            
             retry = questionary.confirm("Tentar novamente?", default=True).ask()
             if not retry:
                 return None
             continue
         
         if not file_path.is_file():
-            console.print(f"[red]Erro:[/red] O caminho não é um arquivo: {file_path}")
+            console.print(f"[red]Erro:[/red] O caminho é uma pasta, não um arquivo: [yellow]{file_path}[/yellow]")
+            console.print("[dim]Dica: Certifique-se de incluir o nome do arquivo no final do caminho.[/dim]")
+            
             retry = questionary.confirm("Tentar novamente?", default=True).ask()
             if not retry:
                 return None
@@ -110,6 +261,51 @@ def get_file_path() -> Optional[Path]:
             retry = questionary.confirm("Tentar novamente?", default=True).ask()
             if not retry:
                 return None
+
+
+def get_file_path() -> Optional[Path]:
+    """Prompt user for file path with interactive browsing."""
+    current_dir = Path.cwd()
+    
+    console.print(f"\n[cyan]📁 Pasta atual:[/cyan] [bold]{current_dir}[/bold]")
+    
+    files = list_files_in_directory(current_dir)
+    
+    if files:
+        console.print(f"\n[green]Encontrados {len(files)} arquivo(s) nesta pasta:[/green]")
+        
+        table = Table(show_header=True, header_style="bold cyan", box=None)
+        table.add_column("Arquivo", style="green")
+        table.add_column("Tamanho", justify="right", style="yellow")
+        
+        for file in files[:10]:
+            size = format_file_size(file.stat().st_size)
+            table.add_row(file.name, size)
+        
+        if len(files) > 10:
+            table.add_row(f"[dim]... e mais {len(files) - 10} arquivos[/dim]", "")
+        
+        console.print(table)
+    else:
+        console.print("\n[yellow]Nenhum arquivo encontrado nesta pasta.[/yellow]")
+    
+    choice = questionary.select(
+        "\nComo você quer selecionar o arquivo?",
+        choices=[
+            "🔍 Navegar pelas pastas",
+            "✏️  Digitar caminho manualmente",
+            "❌ Cancelar"
+        ]
+    ).ask()
+    
+    if choice is None or choice == "❌ Cancelar":
+        return None
+    
+    if choice == "🔍 Navegar pelas pastas":
+        return browse_for_file(current_dir)
+    
+    if choice == "✏️  Digitar caminho manualmente":
+        return get_manual_file_path(current_dir)
 
 
 def show_file_info(file_path: Path):
@@ -220,40 +416,58 @@ def get_multiple_files() -> Optional[List[Path]]:
     """Prompt user for multiple file paths."""
     files = []
     
-    console.print("\n[cyan]Digite os caminhos dos arquivos para concatenar (pressione Enter com caminho vazio quando terminar):[/cyan]\n")
+    console.print("\n[cyan]Selecione os arquivos para concatenar:[/cyan]")
+    console.print("[dim]Você precisará de pelo menos 2 arquivos do mesmo formato.[/dim]\n")
     
     while True:
-        file_path_str = questionary.path(
-            f"Arquivo {len(files) + 1}:"
+        if files:
+            console.print(f"\n[green]✓ Arquivos selecionados ({len(files)}):[/green]")
+            for i, f in enumerate(files, 1):
+                size = format_file_size(f.stat().st_size)
+                console.print(f"  {i}. [cyan]{f.name}[/cyan] ({size})")
+            console.print()
+        
+        choice = questionary.select(
+            f"{'Adicionar' if files else 'Selecionar'} arquivo {len(files) + 1}:",
+            choices=[
+                "➕ Adicionar arquivo",
+                "✅ Finalizar seleção (mínimo 2 arquivos)" if len(files) >= 2 else "[dim]✅ Finalizar (precisa de pelo menos 2)[/dim]",
+                "❌ Cancelar"
+            ]
         ).ask()
         
-        if file_path_str is None:
-            return None if len(files) == 0 else files
+        if choice is None or choice == "❌ Cancelar":
+            return None
         
-        if not file_path_str.strip():
+        if "Finalizar" in choice:
             if len(files) < 2:
-                console.print("[yellow]Você precisa de pelo menos 2 arquivos para concatenar[/yellow]")
+                console.print("[yellow]Você precisa selecionar pelo menos 2 arquivos para concatenar.[/yellow]")
                 continue
-            break
+            return files
         
-        file_path = Path(file_path_str).expanduser().resolve()
-        
-        if not file_path.exists():
-            console.print(f"[red]Erro:[/red] Arquivo não encontrado: {file_path}")
-            continue
-        
-        if not file_path.is_file():
-            console.print(f"[red]Erro:[/red] O caminho não é um arquivo: {file_path}")
-            continue
-        
-        try:
-            validate_file(file_path)
-            files.append(file_path)
-            console.print(f"[green]✓ Adicionado:[/green] {file_path.name}")
-        except ValueError as e:
-            console.print(f"[red]Erro:[/red] {e}")
-    
-    return files if len(files) >= 2 else None
+        if choice == "➕ Adicionar arquivo":
+            file_path = get_file_path()
+            
+            if file_path is None:
+                if len(files) >= 2:
+                    finish = questionary.confirm(
+                        "Deseja finalizar com os arquivos já selecionados?",
+                        default=True
+                    ).ask()
+                    if finish:
+                        return files
+                continue
+            
+            if file_path in files:
+                console.print("[yellow]Este arquivo já foi adicionado![/yellow]")
+                continue
+            
+            try:
+                validate_file(file_path)
+                files.append(file_path)
+                console.print(f"[green]✓ Adicionado:[/green] {file_path.name}")
+            except ValueError as e:
+                console.print(f"[red]Erro:[/red] {e}")
 
 
 def concatenate_files():

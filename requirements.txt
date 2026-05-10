@@ -1,3 +1,37 @@
+# =============================================================================
+# Alchemist — dependências Python (runtime)
+#
+# Instalação:
+#   pip install -r requirements.txt
+#   ou: pip install -e .
+#
+# Pré-requisito:
+#   • Python >= 3.8
+#
+# -----------------------------------------------------------------------------
+# O que NÃO vai para este arquivo (não há pacote pip oficial equivalente ao app):
+#
+#   Calibre — fornece o comando "ebook-convert".
+#             Necessário para: EPUB→PDF, várias rotas com MOBI/AZW3/KPF/IBA etc.
+#             macOS:   brew install --cask calibre
+#             Debian/Ubuntu: sudo apt install calibre
+#             Windows: https://calibre-ebook.com/download
+#
+#   FFmpeg — executável ffmpeg no PATH (o pacote ffmpeg-python só é binding).
+#            Necessário para: vídeo ↔ áudio, concatenação de mídia.
+#            macOS:   brew install ffmpeg
+#            Debian/Ubuntu: sudo apt install ffmpeg
+#
+#   Pandoc — executável pandoc no PATH (o pacote pypandoc apenas o invoca).
+#            Recomendado para: algumas conversões de documentos (DOCX/RTF via pandoc).
+#            macOS:   brew install pandoc
+#            Debian/Ubuntu: sudo apt install pandoc
+#
+#   Biblioteca libmagic — às vezes necessária para o pacote python-magic funcionar:
+#            macOS:   brew install libmagic
+#            Debian/Ubuntu: sudo apt install libmagic1
+# =============================================================================
+
 ebooklib>=0.18
 PyPDF2>=3.0.0
 Pillow>=10.0.0

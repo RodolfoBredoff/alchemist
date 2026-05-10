@@ -103,58 +103,129 @@ bash <(curl -sSL https://raw.githubusercontent.com/RodolfoBredoff/alchemist/main
 
 ## 📦 Requisitos
 
-### Requisitos Python
+### Visão rápida: o que instalar
 
-- Python 3.8 ou superior
-- pip (gerenciador de pacotes Python)
+| O quê | Como | Para quê |
+|--------|------|----------|
+| **Python ≥ 3.8** | [python.org](https://www.python.org/) ou gerenciador do SO | Rodar o Alchemist |
+| **Dependências Python** | `pip3 install -r requirements.txt` (ou `pip3 install .` / `pip3 install -e .`) | Bibliotecas usadas pelo código (`ebooklib`, `PyPDF2`, `Rich`, etc.) |
+| **Calibre** (`ebook-convert` no PATH) | Ver tabela abaixo | **EPUB→PDF**, PDF↔EPUB em várias rotas, **MOBI/AZW3/KPF/IBA**, etc. |
+| **FFmpeg** (`ffmpeg` no PATH) | Ver tabela abaixo | Vídeo/áudio e concatenação de mídia *(o pacote `ffmpeg-python` só chama esse executável)* |
+| **Pandoc** (`pandoc` no PATH) | Ver tabela abaixo | Recomendado para conversões de documentos via `pypandoc` |
+| **libmagic** (opcional) | Ver tabela abaixo | Se o pacote `python-magic` reclamar ao detectar tipo de arquivo |
 
-Todas as dependências Python são instaladas automaticamente durante a configuração.
+> **Importante:** Calibre, FFmpeg e Pandoc **não** entram pelo `requirements.txt`; são programas instalados no sistema (ou via Homebrew/apt). Os detalhes e comandos também estão comentados no topo do arquivo [requirements.txt](requirements.txt).
 
-### Dependências Externas (Opcionais mas Recomendadas)
+---
 
-#### FFmpeg (Necessário para Conversão de Vídeo/Áudio)
+### Ambiente Python
 
-**macOS:**
+- Python **3.8 ou superior**
+- **pip** (`pip3`)
+
+Instale todas as bibliotecas listadas em `requirements.txt`:
+
 ```bash
-brew install ffmpeg
+cd alchemist
+pip3 install -r requirements.txt
 ```
 
-**Ubuntu/Debian:**
-```bash
-sudo apt update
-sudo apt install ffmpeg
-```
+Pacotes instalados pelo pip (resumo):
 
-**Windows:**
-Baixe de [ffmpeg.org](https://ffmpeg.org/download.html)
+- **Ebooks/HTML:** `ebooklib`, `beautifulsoup4`
+- **PDF:** `PyPDF2`
+- **Imagens:** `Pillow`
+- **Documentos:** `python-docx`, `striprtf`, `pypandoc` *(precisa do **Pandoc** instalado no sistema para funcionar de fato)* 
+- **Mídia:** `ffmpeg-python` *(precisa do **FFmpeg** instalado)* 
+- **CLI:** `questionary`, `rich`
+- **Detecção de tipo de arquivo:** `python-magic` *(em alguns sistemas exige também **libmagic**)* 
 
-#### Calibre (Necessário para formatos AZW3, MOBI, KPF, IBA)
+Ao instalar o projeto com `pip3 install .` ou `pip3 install -e .`, essas mesmas dependências são puxadas automaticamente.
 
-**macOS:**
+---
+
+### Programas externos (instalação no sistema)
+
+Esses comandos devem ficar disponíveis no terminal (`which ebook-convert`, `which ffmpeg`, `which pandoc`).
+
+#### Calibre — obrigatório para várias conversões de ebook
+
+Inclui o utilitário **`ebook-convert`**. Sem o Calibre, por exemplo **não há EPUB→PDF** no fluxo atual do projeto.
+
+**macOS (Homebrew):**
 ```bash
 brew install --cask calibre
 ```
 
-**Ubuntu/Debian:**
+**Ubuntu / Debian:**
 ```bash
 sudo apt update
 sudo apt install calibre
 ```
 
 **Windows:**
-Baixe de [calibre-ebook.com](https://calibre-ebook.com/download)
+Instale pelo site [calibre-ebook.com/download](https://calibre-ebook.com/download).
 
-#### Pandoc (Opcional, melhora conversões de documentos)
+#### FFmpeg — necessário para vídeo e áudio
+
+**macOS:**
+```bash
+brew install ffmpeg
+```
+
+**Ubuntu / Debian:**
+```bash
+sudo apt update
+sudo apt install ffmpeg
+```
+
+**Windows:**
+Baixe em [ffmpeg.org/download](https://ffmpeg.org/download.html).
+
+#### Pandoc — recomendado para documentos (DOCX/RTF com `pypandoc`)
 
 **macOS:**
 ```bash
 brew install pandoc
 ```
 
-**Ubuntu/Debian:**
+**Ubuntu / Debian:**
 ```bash
 sudo apt install pandoc
 ```
+
+**Windows:**
+Baixe em [pandoc.org/installing.html](https://pandoc.org/installing.html).
+
+#### libmagic — só se `python-magic` falhar
+
+**macOS:**
+```bash
+brew install libmagic
+```
+
+**Ubuntu / Debian:**
+```bash
+sudo apt install libmagic1
+```
+
+---
+
+### Exemplo: instalar “tudo” de uma vez (Mac com Homebrew)
+
+```bash
+brew install ffmpeg pandoc libmagic
+brew install --cask calibre
+```
+
+Depois, no projeto:
+
+```bash
+pip3 install -r requirements.txt
+pip3 install -e .
+```
+
+(substitua `-e .` por `.` se não for desenvolver no código.)
 
 ## 🚀 Uso
 
@@ -185,7 +256,7 @@ A interface interativa irá guiá-lo através de:
 
 | Formato de Entrada | Formatos de Saída | Requisitos |
 |-------------------|-------------------|------------|
-| **EPUB** | PDF, TXT, MOBI*, AZW3* | ebooklib, Calibre* |
+| **EPUB** | PDF*, TXT, MOBI*, AZW3* | ebooklib, Calibre* |
 | **PDF** | TXT, EPUB* | PyPDF2, Calibre* |
 | **TXT** | EPUB, PDF*, DOCX | ebooklib, Calibre* |
 | **AZW3** | EPUB, PDF, TXT, MOBI | Calibre |
@@ -193,7 +264,7 @@ A interface interativa irá guiá-lo através de:
 | **KPF** | EPUB, PDF, TXT | Calibre |
 | **IBA** | EPUB, PDF, TXT | Calibre |
 
-*\*Requer Calibre para estas conversões específicas*
+*\*Inclui **EPUB→PDF** (somente com Calibre / `ebook-convert`). Outras células com asterisco também dependem do Calibre, conforme a implementação atual.*
 
 ### Formatos de Documento
 

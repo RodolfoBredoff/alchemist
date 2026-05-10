@@ -76,7 +76,7 @@ if command -v ebook-convert &> /dev/null; then
     echo -e "${GREEN}✓ Calibre (ebook-convert) detected${NC}"
 else
     echo -e "${YELLOW}⚠ Calibre not found${NC}"
-    echo "  Calibre is required for AZW3, MOBI, KPF, IBA conversions"
+    echo "  Calibre is required for EPUB→PDF and for AZW3, MOBI, KPF, IBA conversions"
     echo "  Install it:"
     echo "    macOS:   brew install --cask calibre"
     echo "    Ubuntu:  sudo apt install calibre"
